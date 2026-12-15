@@ -26,6 +26,7 @@
 #include "qemu/cutils.h"
 #include "ui/console.h"
 #include "ui/input.h"
+#include "ui/video-recorder.h"
 
 static int mouse_button_state;
 
@@ -475,6 +476,50 @@ hmp_screendump(MonitorHMP *hmp, const QDict *qdict)
 end:
     hmp_handle_error(hmp, err);
 }
+
+#ifdef CONFIG_PIXMAN
+static VideoRecorder *hmp_recorder;
+
+void hmp_video_record(MonitorHMP *hmp, const QDict *qdict)
+{
+    const char *action = qdict_get_str(qdict, "action");
+    const char *filename = qdict_get_try_str(qdict, "filename");
+    int64_t fps = qdict_get_try_int(qdict, "fps", 10);
+    Error *err = NULL;
+    char default_name[256];
+
+    if (!hmp_recorder) {
+        QemuConsole *con = qemu_console_lookup_by_index(0);
+        if (!con) {
+            error_setg(&err, "No console available");
+            hmp_handle_error(hmp, err);
+            return;
+        }
+        hmp_recorder = video_recorder_create(con);
+    }
+
+    if (strcmp(action, "start") == 0) {
+        if (!filename) {
+            g_autofree char *ts = g_date_time_format(
+                g_date_time_new_now_local(), "%Y%m%d-%H%M%S");
+            snprintf(default_name, sizeof(default_name),
+                     "qemu-video-%s.avi", ts);
+            filename = default_name;
+        }
+        if (video_recorder_start(hmp_recorder, filename, fps, &err) != 0) {
+            hmp_handle_error(hmp, err);
+            return;
+        }
+        monitor_printf(hmp, "Video recording started: %s\n", filename);
+    } else if (strcmp(action, "stop") == 0) {
+        video_recorder_stop(hmp_recorder);
+        monitor_printf(hmp, "Video recording stopped\n");
+    } else {
+        error_setg(&err, "Unknown action '%s'", action);
+        hmp_handle_error(hmp, err);
+    }
+}
+#endif
 #endif
 
 void hmp_client_migrate_info(MonitorHMP *hmp, const QDict *qdict)

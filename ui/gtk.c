@@ -42,6 +42,8 @@
 
 #include "ui/console.h"
 #include "ui/gtk.h"
+#include "ui/video-recorder.h"
+#include "qemu/error-report.h"
 #ifdef G_OS_WIN32
 #include <gdk/gdkwin32.h>
 #endif
@@ -1686,6 +1688,58 @@ static void gd_accel_full_screen(void *opaque)
     gtk_menu_item_activate(GTK_MENU_ITEM(s->full_screen_item));
 }
 
+static void gd_accel_screenshot(void *opaque)
+{
+    GtkDisplayState *s = opaque;
+    VirtualConsole *vc = gd_vc_find_current(s);
+    Error *err = NULL;
+    char filename[256];
+    g_autofree char *ts = NULL;
+
+    if (!vc || vc->type != GD_VC_GFX) {
+        return;
+    }
+
+    ts = g_date_time_format(g_date_time_new_now_local(), "%Y%m%d-%H%M%S");
+    snprintf(filename, sizeof(filename), "qemu-screenshot-%s.png", ts);
+    if (video_recorder_screenshot(vc->gfx.dcl.con, filename, &err) == 0) {
+        fprintf(stderr, "Screenshot saved to %s\n", filename);
+    } else {
+        error_report("Screenshot failed: %s", error_get_pretty(err));
+        error_free(err);
+    }
+}
+
+static void gd_accel_toggle_recording(void *opaque)
+{
+    GtkDisplayState *s = opaque;
+    VirtualConsole *vc = gd_vc_find_current(s);
+    Error *err = NULL;
+
+    if (!vc || vc->type != GD_VC_GFX) {
+        return;
+    }
+
+    if (!vc->gfx.recorder) {
+        vc->gfx.recorder = video_recorder_create(vc->gfx.dcl.con);
+    }
+
+    if (video_recorder_is_active(vc->gfx.recorder)) {
+        video_recorder_stop(vc->gfx.recorder);
+    } else {
+        char filename[256];
+        g_autofree char *ts = g_date_time_format(g_date_time_new_now_local(),
+                                                 "%Y%m%d-%H%M%S");
+        snprintf(filename, sizeof(filename), "qemu-video-%s.avi", ts);
+        if (video_recorder_start(vc->gfx.recorder, filename, 10, &err) == 0) {
+            fprintf(stderr, "Video recording started: %s\n", filename);
+        } else {
+            error_report("Video recording failed: %s", error_get_pretty(err));
+            error_free(err);
+        }
+    }
+}
+
 static void gd_menu_zoom_in(GtkMenuItem *item, void *opaque)
 {
     GtkDisplayState *s = opaque;
@@ -2521,6 +2575,7 @@ add_gfx_console(GtkDisplayState *s, QemuConsole *con)
         qemu_console_set_display_gl_ctx(con, &vc->gfx.dgc);
     }
     qemu_console_register_listener(con, &vc->gfx.dcl, ops);
+    vc->gfx.recorder = video_recorder_create(con);
 
     gd_connect_vc_gfx_signals(vc);
     return vc;
@@ -2721,6 +2776,15 @@ static void gd_create_menu_view(GtkDisplayState *s, DisplayOptions *opts)
             GTK_ACCEL_LABEL(gtk_bin_get_child(GTK_BIN(s->show_menubar_item))),
             GDK_KEY_m, HOTKEY_MODIFIERS);
     gtk_menu_shell_append(GTK_MENU_SHELL(view_menu), s->show_menubar_item);
+
+    separator = gtk_separator_menu_item_new();
+    gtk_menu_shell_append(GTK_MENU_SHELL(view_menu), separator);
+
+    gtk_accel_group_connect(s->accel_group, GDK_KEY_s, HOTKEY_MODIFIERS, 0,
+            g_cclosure_new_swap(G_CALLBACK(gd_accel_screenshot), s, NULL));
+
+    gtk_accel_group_connect(s->accel_group, GDK_KEY_r, HOTKEY_MODIFIERS, 0,
+            g_cclosure_new_swap(G_CALLBACK(gd_accel_toggle_recording), s, NULL));
 }
 
 static void gd_create_menus(GtkDisplayState *s, DisplayOptions *opts)
@@ -2773,6 +2837,7 @@ static void gd_vc_free(void *p)
         }
 #endif
         qkbd_state_free(vc->gfx.kbd);
+        video_recorder_free(vc->gfx.recorder);
         if (vc->gfx.surface) {
             cairo_surface_destroy(vc->gfx.surface);
         }

@@ -22,6 +22,7 @@
 #endif
 
 #include "ui/kbd-state.h"
+#include "ui/video-recorder.h"
 #ifdef CONFIG_OPENGL
 # include "ui/egl-helpers.h"
 #endif
@@ -45,6 +46,7 @@ struct sdl2_console {
     bool gui_keysym;
     SDL_GLContext winctx;
     QKbdState *kbd;
+    VideoRecorder *recorder;
     bool has_dmabuf;
 #ifdef CONFIG_OPENGL
     QemuGLShader *gls;

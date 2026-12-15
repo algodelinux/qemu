@@ -58,6 +58,7 @@ system_ss.add(files(
   'input.c',
   'ui-qmp-cmds.c',
   'util.c',
+  'video-recorder.c',
 ))
 if have_hmp
   system_ss.add(files('ui-hmp-cmds.c'))

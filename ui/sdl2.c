@@ -26,9 +26,12 @@
 #include "qemu/osdep.h"
 #include "qemu/module.h"
 #include "qemu/cutils.h"
+#include "qapi/error.h"
+#include "qemu/error-report.h"
 #include "ui/console.h"
 #include "ui/input.h"
 #include "ui/sdl2.h"
+#include "ui/video-recorder.h"
 #include "system/runstate.h"
 #include "system/runstate-action.h"
 #include "system/system.h"
@@ -440,6 +443,47 @@ static void handle_keydown(SDL_Event *ev)
             }
             scon->gui_keysym = true;
             break;
+        case SDL_SCANCODE_S: {
+            char filename[256];
+            Error *err = NULL;
+            g_autofree char *ts = g_date_time_format(g_date_time_new_now_local(),
+                                                    "%Y%m%d-%H%M%S");
+            snprintf(filename, sizeof(filename),
+                     "qemu-screenshot-%s.png", ts);
+            if (video_recorder_screenshot(scon->dcl.con, filename, &err) == 0) {
+                fprintf(stderr, "Screenshot saved to %s\n", filename);
+            } else {
+                error_report("Screenshot failed: %s", error_get_pretty(err));
+                error_free(err);
+            }
+            scon->gui_keysym = true;
+            break;
+        }
+        case SDL_SCANCODE_R: {
+            Error *err = NULL;
+            if (!scon->recorder) {
+                scon->recorder = video_recorder_create(scon->dcl.con);
+            }
+            if (video_recorder_is_active(scon->recorder)) {
+                video_recorder_stop(scon->recorder);
+            } else {
+                char filename[256];
+                g_autofree char *ts = g_date_time_format(
+                    g_date_time_new_now_local(), "%Y%m%d-%H%M%S");
+                snprintf(filename, sizeof(filename),
+                         "qemu-video-%s.avi", ts);
+                if (video_recorder_start(scon->recorder, filename, 10,
+                                         &err) == 0) {
+                    fprintf(stderr, "Video recording started: %s\n", filename);
+                } else {
+                    error_report("Video recording failed: %s",
+                                 error_get_pretty(err));
+                    error_free(err);
+                }
+            }
+            scon->gui_keysym = true;
+            break;
+        }
 #if 0
         case SDL_SCANCODE_KP_PLUS:
         case SDL_SCANCODE_KP_MINUS:
@@ -800,6 +844,7 @@ static void sdl_cleanup(void)
 
     for (i = 0; i < sdl2_num_outputs; i++) {
         qemu_console_unregister_listener(&sdl2_console[i].dcl);
+        video_recorder_free(sdl2_console[i].recorder);
         qkbd_state_free(sdl2_console[i].kbd);
         sdl2_window_destroy(&sdl2_console[i]);
     }
@@ -976,6 +1021,7 @@ static void sdl2_display_init(DisplayState *ds, DisplayOptions *o)
         }
 #endif
         qemu_console_register_listener(con, &sdl2_console[i].dcl, ops);
+        sdl2_console[i].recorder = video_recorder_create(con);
 #if defined(SDL_VIDEO_DRIVER_WINDOWS) || defined(SDL_VIDEO_DRIVER_X11)
         if (SDL_GetWindowWMInfo(sdl2_console[i].real_window, &info)) {
 #if defined(SDL_VIDEO_DRIVER_WINDOWS)

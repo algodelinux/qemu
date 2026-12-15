@@ -282,6 +282,23 @@ SRST
 ``screendump`` *filename*
   Save screen into PPM image *filename*.
 ERST
+
+    {
+        .name       = "video_record",
+        .args_type  = "action:s,filename:F?,fps:i?",
+        .params     = "start|stop [filename [fps]]",
+        .help       = "start or stop video recording of the display. "
+                      "action 'start' begins recording to 'filename' "
+                      "(default: qemu-video-<timestamp>.avi) at 'fps' frames "
+                      "per second (default: 10). action 'stop' ends the "
+                      "current recording.",
+        .cmd        = hmp_video_record,
+    },
+
+SRST
+``video_record`` start|stop [*filename* [*fps*]]
+  Start or stop recording the display output to an AVI video file.
+ERST
 #endif
 
     {
