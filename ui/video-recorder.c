@@ -66,7 +66,7 @@ static void write_avi_header(VideoRecorder *vr)
     write_fourcc(fp, "AVI ");
 
     write_fourcc(fp, "LIST");
-    write_le32(fp, 4 + 56 + 8 + 56 + 8 + 40);
+    write_le32(fp, 4 + (8 + 56) + (8 + 4 + (8 + 56) + (8 + 40)));
     write_fourcc(fp, "hdrl");
 
     write_fourcc(fp, "avih");
@@ -74,18 +74,20 @@ static void write_avi_header(VideoRecorder *vr)
     write_le32(fp, usec_per_frame);
     write_le32(fp, max_bytes_per_sec);
     write_le32(fp, 0);
-    write_le32(fp, 0);
     write_le32(fp, 0x10);
+    write_le32(fp, 0);
     write_le32(fp, 0);
     write_le32(fp, 1);
     write_le32(fp, frame_size);
+    write_le32(fp, width);
+    write_le32(fp, height);
     write_le32(fp, 0);
     write_le32(fp, 0);
     write_le32(fp, 0);
     write_le32(fp, 0);
 
     write_fourcc(fp, "LIST");
-    write_le32(fp, 4 + 56 + 8 + 40);
+    write_le32(fp, 4 + (8 + 56) + (8 + 40));
     write_fourcc(fp, "strl");
 
     write_fourcc(fp, "strh");
@@ -100,21 +102,23 @@ static void write_avi_header(VideoRecorder *vr)
     write_le32(fp, 0);
     write_le32(fp, 0);
     write_le32(fp, 0xffffffff);
-    write_le32(fp, 0);
+    write_le32(fp, frame_size);
     write_le16(fp, 0);
     write_le16(fp, 0);
-    write_le32(fp, width);
-    write_le32(fp, height);
+    write_le16(fp, 0);
+    write_le16(fp, 0);
+    write_le16(fp, 0);
+    write_le16(fp, 0);
+    write_le16(fp, width & 0xffff);
+    write_le16(fp, height & 0xffff);
 
     write_fourcc(fp, "strf");
     write_le32(fp, 40);
-    write_le32(fp, 40);
-    write_le32(fp, 1);
-    write_le32(fp, height);
     write_le32(fp, width);
+    write_le32(fp, height);
     write_le16(fp, 1);
     write_le16(fp, 24);
-    write_fourcc(fp, "DIB ");
+    write_le32(fp, 0);
     write_le32(fp, frame_size);
     write_le32(fp, 0);
     write_le32(fp, 0);
