@@ -510,10 +510,10 @@ void hmp_video_record(MonitorHMP *hmp, const QDict *qdict)
             hmp_handle_error(hmp, err);
             return;
         }
-        monitor_printf(hmp, "Video recording started: %s\n", filename);
+        monitor_hmp_printf(hmp, "Video recording started: %s\n", filename);
     } else if (strcmp(action, "stop") == 0) {
         video_recorder_stop(hmp_recorder);
-        monitor_printf(hmp, "Video recording stopped\n");
+        monitor_hmp_printf(hmp, "Video recording stopped\n");
     } else {
         error_setg(&err, "Unknown action '%s'", action);
         hmp_handle_error(hmp, err);

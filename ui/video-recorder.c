@@ -182,14 +182,14 @@ static int convert_surface_to_bgr24(QemuConsole *con, uint8_t *dst,
             switch (fmt) {
             case PIXMAN_a8r8g8b8:
             case PIXMAN_x8r8g8b8:
-            case PIXMAN_b8g8r8x8:
-            case PIXMAN_x8b8g8r8:
                 r = (pixel >> 16) & 0xff;
                 g = (pixel >> 8) & 0xff;
                 b = pixel & 0xff;
                 break;
             case PIXMAN_a8b8g8r8:
             case PIXMAN_x8b8g8r8:
+            case PIXMAN_b8g8r8a8:
+            case PIXMAN_b8g8r8x8:
                 r = pixel & 0xff;
                 g = (pixel >> 8) & 0xff;
                 b = (pixel >> 16) & 0xff;
