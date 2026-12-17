@@ -1740,6 +1740,38 @@ static void gd_accel_toggle_recording(void *opaque)
     }
 }
 
+static void gd_show_shortcuts_dialog(GtkMenuItem *item, void *opaque)
+{
+    GtkDisplayState *s = opaque;
+    static const char *shortcuts =
+        "Keyboard shortcuts (Ctrl+Alt+<key>):\n"
+        "\n"
+        "  Ctrl+Alt+G  - Toggle input grab\n"
+        "  Ctrl+Alt+F  - Toggle fullscreen\n"
+        "  Ctrl+Alt+1..9 - Switch to console 1-9\n"
+        "  Ctrl+Alt+0  - Resize window to fit\n"
+        "  Ctrl+Alt+M  - Show/hide menubar\n"
+        "  Ctrl+Alt+S  - Take screenshot (PNG)\n"
+        "  Ctrl+Alt+R  - Start/stop video recording (AVI)\n"
+        "  Ctrl+Alt+H  - Show this help\n"
+        "\n"
+        "Monitor: press Ctrl+Alt+2 to switch to the QEMU monitor.";
+
+    GtkWidget *dialog = gtk_message_dialog_new(
+        GTK_WINDOW(s->window), GTK_DIALOG_DESTROY_WITH_PARENT,
+        GTK_MESSAGE_INFO, GTK_BUTTONS_OK, "Keyboard Shortcuts");
+    gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(dialog),
+                                             "%s", shortcuts);
+    gtk_dialog_run(GTK_DIALOG(dialog));
+    gtk_widget_destroy(dialog);
+}
+
+static void gd_accel_show_shortcuts(void *opaque)
+{
+    GtkDisplayState *s = opaque;
+    gd_show_shortcuts_dialog(NULL, s);
+}
+
 static void gd_menu_zoom_in(GtkMenuItem *item, void *opaque)
 {
     GtkDisplayState *s = opaque;
@@ -2785,6 +2817,17 @@ static void gd_create_menu_view(GtkDisplayState *s, DisplayOptions *opts)
 
     gtk_accel_group_connect(s->accel_group, GDK_KEY_r, HOTKEY_MODIFIERS, 0,
             g_cclosure_new_swap(G_CALLBACK(gd_accel_toggle_recording), s, NULL));
+
+    s->shortcuts_item = gtk_menu_item_new_with_mnemonic(_("_Keyboard Shortcuts"));
+    gtk_menu_item_set_accel_path(GTK_MENU_ITEM(s->shortcuts_item),
+                                 "<QEMU>/View/Keyboard Shortcuts");
+    gtk_accel_map_add_entry("<QEMU>/View/Keyboard Shortcuts", GDK_KEY_h,
+                            HOTKEY_MODIFIERS);
+    gtk_accel_group_connect(s->accel_group, GDK_KEY_h, HOTKEY_MODIFIERS, 0,
+            g_cclosure_new_swap(G_CALLBACK(gd_accel_show_shortcuts), s, NULL));
+    g_signal_connect(s->shortcuts_item, "activate",
+                     G_CALLBACK(gd_show_shortcuts_dialog), s);
+    gtk_menu_shell_append(GTK_MENU_SHELL(view_menu), s->shortcuts_item);
 }
 
 static void gd_create_menus(GtkDisplayState *s, DisplayOptions *opts)

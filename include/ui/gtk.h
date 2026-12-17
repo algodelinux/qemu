@@ -128,6 +128,7 @@ struct GtkDisplayState {
     GtkWidget *show_tabs_item;
     GtkWidget *untabify_item;
     GtkWidget *show_menubar_item;
+    GtkWidget *shortcuts_item;
 
     GtkWidget *vbox;
     GtkWidget *notebook;

@@ -484,6 +484,19 @@ static void handle_keydown(SDL_Event *ev)
             scon->gui_keysym = true;
             break;
         }
+        case SDL_SCANCODE_H:
+            fprintf(stderr,
+                    "Keyboard shortcuts (Ctrl+Alt+<key>):\n"
+                    "  Ctrl+Alt+G  - Toggle input grab\n"
+                    "  Ctrl+Alt+F  - Toggle fullscreen\n"
+                    "  Ctrl+Alt+1..9 - Switch to console 1-9\n"
+                    "  Ctrl+Alt+0  - Resize window to fit\n"
+                    "  Ctrl+Alt+S  - Take screenshot (PNG)\n"
+                    "  Ctrl+Alt+R  - Start/stop video recording (AVI)\n"
+                    "  Ctrl+Alt+H  - Show this help\n"
+                    "Monitor: Ctrl+Alt+2 switches to the QEMU monitor.\n");
+            scon->gui_keysym = true;
+            break;
 #if 0
         case SDL_SCANCODE_KP_PLUS:
         case SDL_SCANCODE_KP_MINUS:
