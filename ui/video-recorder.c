@@ -164,7 +164,7 @@ static int convert_surface_to_bgr24(QemuConsole *con, uint8_t *dst,
 
     for (int y = 0; y < height; y++) {
         qemu_pixman_linebuf_fill(linebuf, surface->image, width, 0, y);
-        const uint8_t *src = pixman_image_get_data(linebuf);
+        const uint8_t *src = (const uint8_t *)pixman_image_get_data(linebuf);
         int stride = pixman_image_get_stride(linebuf);
         uint8_t *drow = dst + (height - 1 - y) * width * 3;
         memcpy(drow, src, width * 3);
