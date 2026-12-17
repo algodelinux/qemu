@@ -155,61 +155,20 @@ static int convert_surface_to_bgr24(QemuConsole *con, uint8_t *dst,
                                      int width, int height)
 {
     DisplaySurface *surface = qemu_console_surface(con);
-    if (!surface) {
+    if (!surface || !surface->image) {
         return -1;
     }
 
-    int src_stride = surface_stride(surface);
-    const uint8_t *src = surface_data(surface);
-    pixman_format_code_t fmt = surface_format(surface);
-    int bpp = surface_bytes_per_pixel(surface);
+    g_autoptr(pixman_image_t) linebuf =
+        qemu_pixman_linebuf_create(PIXMAN_b8g8r8, width);
 
     for (int y = 0; y < height; y++) {
-        const uint8_t *srow = src + y * src_stride;
+        qemu_pixman_linebuf_fill(linebuf, surface->image, width, 0, y);
+        const uint8_t *src = pixman_image_get_data(linebuf);
+        int stride = pixman_image_get_stride(linebuf);
         uint8_t *drow = dst + (height - 1 - y) * width * 3;
-        for (int x = 0; x < width; x++) {
-            uint32_t pixel = 0;
-            switch (bpp) {
-            case 1:
-                pixel = srow[x];
-                break;
-            case 2:
-                pixel = ((const uint16_t *)srow)[x];
-                break;
-            case 4:
-                pixel = ((const uint32_t *)srow)[x];
-                break;
-            default:
-                return -1;
-            }
-            uint8_t r, g, b;
-            switch (fmt) {
-            case PIXMAN_a8r8g8b8:
-            case PIXMAN_x8r8g8b8:
-                r = (pixel >> 16) & 0xff;
-                g = (pixel >> 8) & 0xff;
-                b = pixel & 0xff;
-                break;
-            case PIXMAN_a8b8g8r8:
-            case PIXMAN_x8b8g8r8:
-            case PIXMAN_b8g8r8a8:
-            case PIXMAN_b8g8r8x8:
-                r = pixel & 0xff;
-                g = (pixel >> 8) & 0xff;
-                b = (pixel >> 16) & 0xff;
-                break;
-            case PIXMAN_r5g6b5:
-                r = ((pixel >> 11) & 0x1f) << 3;
-                g = ((pixel >> 5) & 0x3f) << 2;
-                b = (pixel & 0x1f) << 3;
-                break;
-            default:
-                return -1;
-            }
-            drow[x * 3 + 0] = b;
-            drow[x * 3 + 1] = g;
-            drow[x * 3 + 2] = r;
-        }
+        memcpy(drow, src, width * 3);
+        (void)stride;
     }
     return 0;
 }
